@@ -162,12 +162,12 @@ class Config extends BaculumAPIServer
 	public function create($params)
 	{
 		$config = (array) $params;
-		if (key_exists('config', $config)) {
+		if (key_exists('config', $config) && is_string($config['config'])) {
 			$config = json_decode($config['config'], true);
 		} else {
 			$config = [];
 		}
-		if (is_null($config)) {
+		if (!is_array($config)) {
 			$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
 			$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
 			return;
@@ -184,16 +184,31 @@ class Config extends BaculumAPIServer
 			$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
 			return;
 		}
+		// Do not allow overwrite existing resource by creating a new one with the same name
+		if (
+			!is_null($resource_type) &&
+			!is_null($resource_name) &&
+			($config['Name'] ?? null) !== $resource_name
+		) {
+			$this->output = BaculaConfigError::MSG_ERROR_INVALID_COMMAND;
+			$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
+			return;
+		}
 		$mode = $this->Request->contains('mode') && $misc->isValidAlphaNumeric($this->Request['mode']) ? $this->Request['mode'] : BaculaSetting::MODE_SAVE;
 
 		// Check if user is allowed to write resource type
 		$rtype = strtolower($resource_type);
 		$perm_key = sprintf('%s_res_perm', $component_type);
 		if (key_exists($perm_key, $this->auth)) {
-			$auth = array_change_key_case($this->auth[$perm_key]);
-			if (empty($rtype)) {
+			if ($mode === BaculaSetting::MODE_SIMULATE) {
 				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
 				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
+				return;
+			}
+			$auth = array_change_key_case($this->auth[$perm_key]);
+			if (empty($rtype)  || is_null($resource_name)) {
+				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
+				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 				return;
 			} elseif (isset($auth[$rtype])) {
 				if (!in_array($auth[$rtype], ['rw'])) {
@@ -274,17 +289,12 @@ class Config extends BaculumAPIServer
 	public function set($id, $params)
 	{
 		$config = (array) $params;
-		if (array_key_exists('config', $config)) {
-			if ($this->getClientVersion() <= 0.2) {
-				// old way sending config as serialized array
-				$config = unserialize($config['config']);
-			} else {
-				$config = json_decode($config['config'], true);
-			}
+		if (key_exists('config', $config) && is_string($config['config'])) {
+			$config = json_decode($config['config'], true);
 		} else {
 			$config = [];
 		}
-		if (is_null($config)) {
+		if (!is_array($config)) {
 			$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
 			$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
 			return;
@@ -301,16 +311,29 @@ class Config extends BaculumAPIServer
 			$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
 			return;
 		}
+		if (!is_null($resource_type) && !is_null($resource_name)) {
+			// For single resource action check the config name
+			if (!key_exists('Name', $config) || !is_string($config['Name']) || !$misc->isValidName($config['Name'])) {
+				$this->output = BaculaConfigError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
+				return;
+			}
+		}
 		$mode = $this->Request->contains('mode') && $misc->isValidAlphaNumeric($this->Request['mode']) ? $this->Request['mode'] : BaculaSetting::MODE_SAVE;
 
 		// Check if user is allowed to write resource type
 		$rtype = strtolower($resource_type);
 		$perm_key = sprintf('%s_res_perm', $component_type);
 		if (key_exists($perm_key, $this->auth)) {
-			$auth = array_change_key_case($this->auth[$perm_key]);
-			if (empty($rtype)) {
+			if ($mode === BaculaSetting::MODE_SIMULATE) {
 				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
 				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
+				return;
+			}
+			$auth = array_change_key_case($this->auth[$perm_key]);
+			if (empty($rtype) || is_null($resource_name)) {
+				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
+				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 				return;
 			} elseif (isset($auth[$rtype])) {
 				if (!in_array($auth[$rtype], ['rw'])) {
@@ -433,8 +456,8 @@ class Config extends BaculumAPIServer
 		if (key_exists($perm_key, $this->auth)) {
 			$auth = array_change_key_case($this->auth[$perm_key]);
 			if (empty($rtype)) {
-				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
-				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
+				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
+				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 				return;
 			} elseif (isset($auth[$rtype])) {
 				if (!in_array($auth[$rtype], ['rw'])) {

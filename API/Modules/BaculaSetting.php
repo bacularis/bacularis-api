@@ -571,19 +571,36 @@ class BaculaSetting extends APIModule
 			for ($i = 0; $i < count($config); $i++) {
 				foreach ($config[$i] as $rtype => $resource) {
 					for ($j = 0; $j < count($deps); $j++) {
+						$directive_name = $deps[$j]['directive_name'];
 						if ($rtype === $deps[$j]['resource_type'] && $resource['Name'] === $deps[$j]['resource_name']) {
 							// special Schedule treating
 							if ($deps[$j]['resource_type'] === 'Schedule' && key_exists('Run', $resource)) {
 								for ($k = 0; $k < count($resource['Run']); $k++) {
-									$deps_directive = $deps[$j]['directive_name'];
-									if (key_exists($deps_directive, $resource['Run'][$k]) && $resource['Run'][$k][$deps_directive] === $resource_name) {
-										$config[$i][$rtype]['Run'][$k][$deps_directive] = $resource_name_new;
+									if (
+										key_exists($directive_name, $resource['Run'][$k]) &&
+										$resource['Run'][$k][$directive_name] === $resource_name
+									) {
+										$config[$i][$rtype]['Run'][$k][$directive_name] = $resource_name_new;
 									}
 								}
 							} else {
 								// rest directives
 								// Change resource name in dependent resources
-								$config[$i][$rtype][$deps[$j]['directive_name']] = $resource_name_new;
+								$directive_value = $config[$i][$rtype][$directive_name];
+
+								if (is_array($directive_value)) {
+									// Update value in multi-value directive
+									foreach ($directive_value as $key => $value) {
+										if ($value === $resource_name) {
+											$directive_value[$key] = $resource_name_new;
+										}
+									}
+								} elseif ($directive_value === $resource_name) {
+									// Update value in simple scalar-value directive
+									$directive_value = $resource_name_new;
+								}
+
+								$config[$i][$rtype][$directive_name] = $directive_value;
 							}
 						}
 					}

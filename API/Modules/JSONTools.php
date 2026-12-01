@@ -189,7 +189,7 @@ class JSONTools extends APIModule
 			array_push($options, '-R');
 		}
 		if (count($options) > 0) {
-			$opts = '"' . implode('" "', $options) . '"';
+			$opts = implode(' ', array_map('escapeshellarg', $options));
 		}
 		return $opts;
 	}

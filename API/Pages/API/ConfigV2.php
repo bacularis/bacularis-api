@@ -41,9 +41,17 @@ class ConfigV2 extends BaculumAPIServer
 	public function get()
 	{
 		$misc = $this->getModule('misc');
-		$component_type = $this->Request->contains('component_type') ? $this->Request['component_type'] : null;
-		$resource_type = $this->Request->contains('resource_type') ? $this->Request['resource_type'] : null;
-		$resource_name = $this->Request->contains('resource_name') ? $this->Request['resource_name'] : null;
+		$has_component_type = $this->Request->contains('component_type');
+		$has_resource_type = $this->Request->contains('resource_type');
+		$has_resource_name = $this->Request->contains('resource_name');
+		$component_type = $has_component_type && $misc->isValidComponentType($this->Request['component_type']) ? $this->Request['component_type'] : null;
+		$resource_type = $has_resource_type && $misc->isValidResourceType($component_type, $this->Request['resource_type']) ? $this->Request['resource_type'] : null;
+		$resource_name = $has_resource_name && $misc->isValidName($this->Request['resource_name']) ? $this->Request['resource_name'] : null;
+		if (($has_component_type && is_null($component_type)) || ($has_resource_type && is_null($resource_type)) || ($has_resource_name && is_null($resource_name))) {
+			$this->output = BaculaConfigError::MSG_ERROR_INVALID_COMMAND;
+			$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
+			return;
+		}
 		$apply_jobdefs = $this->Request->contains('apply_jobdefs') && $misc->isValidBoolean($this->Request['apply_jobdefs']) ? (bool) $this->Request['apply_jobdefs'] : null;
 		$opts = [];
 		if ($apply_jobdefs) {
@@ -55,7 +63,11 @@ class ConfigV2 extends BaculumAPIServer
 		$perm_key = sprintf('%s_res_perm', $component_type);
 		if (key_exists($perm_key, $this->auth)) {
 			$auth = array_change_key_case($this->auth[$perm_key]);
-			if (isset($auth[$rtype])) {
+			if (empty($rtype)) {
+				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
+				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
+				return;
+			} elseif (isset($auth[$rtype])) {
 				if (!in_array($auth[$rtype], ['ro', 'rw'])) {
 					$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
 					$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_READ_RESOURCE_CONFIG;
@@ -64,7 +76,12 @@ class ConfigV2 extends BaculumAPIServer
 			}
 		}
 
-		$config = $this->getModule('bacula_setting')->getConfig($component_type, $resource_type, $resource_name, $opts);
+		$config = $this->getModule('bacula_setting')->getConfig(
+			$component_type,
+			$resource_type,
+			$resource_name,
+			$opts
+		);
 		$this->output = $config['output'];
 		$this->error = $config['exitcode'];
 	}
@@ -72,31 +89,47 @@ class ConfigV2 extends BaculumAPIServer
 	public function set($id, $params)
 	{
 		$config = (array) $params;
-		if (array_key_exists('config', $config)) {
-			if ($this->getClientVersion() <= 0.2) {
-				// old way sending config as serialized array
-				$config = unserialize($config['config']);
-			} else {
-				$config = json_decode($config['config'], true);
-			}
+		if (key_exists('config', $config) && is_string($config['config'])) {
+			$config = json_decode($config['config'], true);
 		} else {
 			$config = [];
 		}
-		if (is_null($config)) {
+		if (!is_array($config)) {
 			$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
 			$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
 			return;
 		}
-		$component_type = $this->Request->contains('component_type') ? $this->Request['component_type'] : null;
-		$resource_type = $this->Request->contains('resource_type') ? $this->Request['resource_type'] : null;
-		$resource_name = $this->Request->contains('resource_name') ? $this->Request['resource_name'] : null;
+		$misc = $this->getModule('misc');
+		$has_component_type = $this->Request->contains('component_type');
+		$has_resource_type = $this->Request->contains('resource_type');
+		$has_resource_name = $this->Request->contains('resource_name');
+		$component_type = $has_component_type && $misc->isValidComponentType($this->Request['component_type']) ? $this->Request['component_type'] : null;
+		$resource_type = $has_resource_type && $misc->isValidResourceType($component_type, $this->Request['resource_type']) ? $this->Request['resource_type'] : null;
+		$resource_name = $has_resource_name && $misc->isValidName($this->Request['resource_name']) ? $this->Request['resource_name'] : null;
+		if (is_null($component_type) || ($has_resource_type && is_null($resource_type)) || ($has_resource_name && is_null($resource_name))) {
+			$this->output = BaculaConfigError::MSG_ERROR_INVALID_COMMAND;
+			$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
+			return;
+		}
+		if (!is_null($resource_type) && !is_null($resource_name)) {
+			// For single resource action check the config name
+			if (!key_exists('Name', $config) || !is_string($config['Name']) || !$misc->isValidName($config['Name'])) {
+				$this->output = BaculaConfigError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = BaculaConfigError::ERROR_INVALID_COMMAND;
+				return;
+			}
+		}
 
 		// Check if user is allowed to write resource type
 		$rtype = strtolower($resource_type);
 		$perm_key = sprintf('%s_res_perm', $component_type);
 		if (key_exists($perm_key, $this->auth)) {
 			$auth = array_change_key_case($this->auth[$perm_key]);
-			if (isset($auth[$rtype])) {
+			if (empty($rtype) || is_null($resource_name)) {
+				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
+				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
+				return;
+			} elseif (isset($auth[$rtype])) {
 				if (!in_array($auth[$rtype], ['rw'])) {
 					$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 					$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
@@ -104,8 +137,29 @@ class ConfigV2 extends BaculumAPIServer
 				}
 			}
 		}
+		if (!is_null($resource_type) && !is_null($resource_name)) {
+			if ($config['Name'] !== $resource_name) {
+				// Rename request.
+				// Check if the destination resource already exists.
+				$res = $this->getModule('bacula_setting')->getConfig(
+					$component_type,
+					$resource_type,
+					$config['Name']
+				);
+				if ($res['exitcode'] === 0 && count($res['output']) > 0) {
+					$this->output = BaculaConfigError::MSG_ERROR_CONFIG_ALREADY_EXISTS;
+					$this->error = BaculaConfigError::ERROR_CONFIG_ALREADY_EXISTS;
+					return;
+				}
+			}
+		}
 
-		$result = $this->getModule('bacula_setting')->setConfig($config, $component_type, $resource_type, $resource_name);
+		$result = $this->getModule('bacula_setting')->setConfig(
+			$config,
+			$component_type,
+			$resource_type,
+			$resource_name
+		);
 		if ($result['save_result'] === true) {
 			$this->output = BaculaConfigError::MSG_ERROR_NO_ERRORS;
 			$this->error = BaculaConfigError::ERROR_NO_ERRORS;
