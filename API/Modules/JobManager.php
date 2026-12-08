@@ -29,10 +29,11 @@
 
 namespace Bacularis\API\Modules;
 
-use PDO;
-use Prado\Data\ActiveRecord\TActiveRecordCriteria;
 use Bacularis\API\Modules\BLStat;
 use Bacularis\Common\Modules\Miscellaneous;
+use PDO;
+use PDOException;
+use Prado\Data\ActiveRecord\TActiveRecordCriteria;
 
 /**
  * Job manager module.
@@ -134,6 +135,66 @@ LEFT JOIN FileSet ON FileSet.FilesetId=Job.FilesetId '
 . $limit;
 		$wh_params = array_merge($where_pn['params'], $where['params']);
 		return Database::findAllBySql($sql, $wh_params);
+	}
+
+	/**
+	 * Get the latest catalog execution for each job, client and FileSet name.
+	 * Criteria are applied before selecting the latest execution.
+	 *
+	 * @param array $criteria catalog job criteria, including accessible names
+	 * @return array latest job records
+	 */
+	public function getLatestJobs(array $criteria): array
+	{
+		$where = Database::getWhere($criteria);
+		$add_cols = $this->getAddCols();
+		$sql = 'WITH ranked_jobs AS (
+	SELECT Job.JobId,
+		LAG(Job.JobId) OVER (ORDER BY Job.JobId) AS prev_jobid,
+		LEAD(Job.JobId) OVER (ORDER BY Job.JobId) AS next_jobid,
+		ROW_NUMBER() OVER (
+			PARTITION BY Job.Name, Client.Name, FileSet.FileSet
+			ORDER BY CASE WHEN Job.StartTime IS NULL THEN 1 ELSE 0 END,
+				Job.StartTime DESC, Job.JobId DESC
+		) AS rn
+	FROM Job
+	LEFT JOIN Client ON Client.ClientId = Job.ClientId
+	LEFT JOIN FileSet ON FileSet.FileSetId = Job.FileSetId
+	' . $where['where'] . '
+)
+SELECT Job.*,
+	ranked_jobs.prev_jobid,
+	ranked_jobs.next_jobid,
+	Client.Name AS client,
+	Pool.Name AS pool,
+	FileSet.FileSet AS fileset,
+	(
+		SELECT Media.VolumeName
+		FROM JobMedia
+		JOIN Media ON Media.MediaId = JobMedia.MediaId
+		WHERE JobMedia.JobId = Job.JobId
+		ORDER BY JobMedia.JobMediaId
+		LIMIT 1
+	) AS firstvol,
+	(
+		SELECT COUNT(DISTINCT JobMedia.MediaId)
+		FROM JobMedia
+		WHERE JobMedia.JobId = Job.JobId
+	) AS volcount,
+	' . $add_cols . '
+FROM ranked_jobs
+JOIN Job ON Job.JobId = ranked_jobs.JobId
+LEFT JOIN Client ON Client.ClientId = Job.ClientId
+LEFT JOIN Pool ON Pool.PoolId = Job.PoolId
+LEFT JOIN FileSet ON FileSet.FileSetId = Job.FileSetId
+WHERE ranked_jobs.rn = 1
+ORDER BY CASE WHEN Job.StartTime IS NULL THEN 1 ELSE 0 END,
+	Job.StartTime DESC, Job.JobId DESC';
+		try {
+			return Database::findAllBySql($sql, $where['params']);
+		} catch (PDOException $e) {
+			throw APIDbModule::getCatalogQueryException($e);
+		}
 	}
 
 	private function getAddCols()

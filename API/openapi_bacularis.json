@@ -2254,6 +2254,54 @@
 				]
 			}
 		},
+		"/api/v3/jobs/latest": {
+			"get": {
+				"tags": ["jobs"],
+				"summary": "Latest catalog jobs",
+				"description": "Get the latest accessible execution for each Job name, Client name and FileSet name. Filter by catalog job type and status before choosing the latest execution by StartTime descending, then JobId descending. Jobs without a Client or FileSet are grouped by their missing value.",
+				"responses": {
+					"200": {
+						"description": "Latest jobs in the same format as the job list",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"output": {
+											"$ref": "#/components/schemas/Jobs"
+										},
+										"error": {
+											"type": "integer",
+											"description": "Error code"
+										}
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"name": "job_type",
+						"in": "query",
+						"required": false,
+						"description": "One or more case-sensitive catalog job type codes, for example BC.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "job_status",
+						"in": "query",
+						"required": false,
+						"description": "One or more case-sensitive catalog job status codes, for example Tfe.",
+						"schema": {
+							"type": "string"
+						}
+					}
+				]
+			}
+		},
 		"/api/v3/jobs/{jobid}": {
 			"get": {
 				"tags": ["jobs"],

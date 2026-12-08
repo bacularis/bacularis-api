@@ -72,6 +72,7 @@
 	<url ServiceParameter="PoolResNames" pattern="api/v3/pools/resnames/" />
 	<!-- jobs endpoints-->
 	<url ServiceParameter="Jobs" pattern="api/v3/jobs/" />
+	<url ServiceParameter="JobsLatest" pattern="api/v3/jobs/latest/" />
 	<url ServiceParameter="Job" pattern="api/v3/jobs/{id}/" parameters.id="\d+" />
 	<url ServiceParameter="JobResNames" pattern="api/v3/jobs/resnames/" />
 	<url ServiceParameter="JobsShow" pattern="api/v3/jobs/show/" />
