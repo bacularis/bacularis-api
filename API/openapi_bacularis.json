@@ -2282,7 +2282,7 @@
 				},
 				"parameters": [
 					{
-						"name": "job_type",
+						"name": "type",
 						"in": "query",
 						"required": false,
 						"description": "One or more case-sensitive catalog job type codes, for example BC.",
@@ -2291,7 +2291,7 @@
 						}
 					},
 					{
-						"name": "job_status",
+						"name": "jobstatus",
 						"in": "query",
 						"required": false,
 						"description": "One or more case-sensitive catalog job status codes, for example Tfe.",
