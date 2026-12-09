@@ -53,6 +53,33 @@ class Jobs extends BaculumAPIServer
 		$starttime_to = $this->Request->contains('starttime_to') && $misc->isValidBDateAndTime($this->Request['starttime_to']) ? $this->Request['starttime_to'] : '';
 		$order_by = $this->Request->contains('order_by') && $misc->isValidName($this->Request['order_by']) ? $this->Request['order_by'] : null;
 		$order_type = $this->Request->contains('order_type') && $misc->isValidOrderType($this->Request['order_type']) ? $this->Request['order_type'] : null;
+		$jobids = null;
+		if ($this->Request->contains('jobids')) {
+			$value = $this->Request['jobids'];
+			if (!is_string($value) || $value === '') {
+				$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = JobError::ERROR_INVALID_COMMAND;
+				return;
+			}
+			$jobids = [];
+			$max = (string) PHP_INT_MAX;
+			foreach (explode(',', $value) as $jobid) {
+				if (!$misc->isValidInteger($jobid)) {
+					$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+					$this->error = JobError::ERROR_INVALID_COMMAND;
+					return;
+				}
+				$number = ltrim($jobid, '0');
+				if ($number === '' || strlen($number) > strlen($max) ||
+					(strlen($number) === strlen($max) && strcmp($number, $max) > 0)) {
+					$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+					$this->error = JobError::ERROR_INVALID_COMMAND;
+					return;
+				}
+				$jobids[] = (int) $number;
+			}
+			$jobids = array_values(array_unique($jobids));
+		}
 
 		if (!empty($clientid) && !$misc->isValidId($clientid)) {
 			$this->output = JobError::MSG_ERROR_CLIENT_DOES_NOT_EXISTS;
@@ -68,6 +95,12 @@ class Jobs extends BaculumAPIServer
 		}
 
 		$params = [];
+		if ($jobids !== null) {
+			$params['Job.JobId'] = [[
+				'operator' => 'IN',
+				'vals' => $jobids
+			]];
+		}
 
 		// Job status
 		$jobstatuses = array_keys($misc->getJobState());

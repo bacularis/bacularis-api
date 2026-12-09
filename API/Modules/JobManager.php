@@ -197,6 +197,67 @@ ORDER BY CASE WHEN Job.StartTime IS NULL THEN 1 ELSE 0 END,
 		}
 	}
 
+	/**
+	 * Summarize accessible catalog executions by type, job, client and FileSet.
+	 * Criteria are applied before aggregation.
+	 *
+	 * @param array $criteria catalog job criteria, including accessible names
+	 * @return array job history summaries
+	 */
+	public function getJobsSummary(array $criteria): array
+	{
+		$where = Database::getWhere($criteria);
+		$api_config = $this->getModule('api_config');
+		$db_params = $api_config->getConfig('db');
+		$last_full = "MAX(CASE WHEN Job.Type = 'B' AND Job.Level = 'F' THEN Job.StartTime END)";
+		if ($db_params['type'] === Database::PGSQL_TYPE) {
+			$oldest_epoch = 'CAST(EXTRACT(EPOCH FROM MIN(Job.StartTime)) AS BIGINT)';
+			$latest_epoch = 'CAST(EXTRACT(EPOCH FROM MAX(Job.StartTime)) AS BIGINT)';
+			$last_full_epoch = "CAST(EXTRACT(EPOCH FROM $last_full) AS BIGINT)";
+		} elseif ($db_params['type'] === Database::MYSQL_TYPE) {
+			$oldest_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', MIN(Job.StartTime))";
+			$latest_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', MAX(Job.StartTime))";
+			$last_full_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', $last_full)";
+		} else {
+			$oldest_epoch = "strftime('%s', MIN(Job.StartTime))";
+			$latest_epoch = "strftime('%s', MAX(Job.StartTime))";
+			$last_full_epoch = "strftime('%s', $last_full)";
+		}
+
+		$sql = 'SELECT
+	Job.Type AS type,
+	Job.Name AS name,
+	Client.Name AS client,
+	FileSet.FileSet AS fileset,
+	COUNT(*) AS job_count,
+	MIN(Job.StartTime) AS oldest_starttime,
+	MAX(Job.StartTime) AS latest_starttime,
+	' . $last_full . ' AS last_full_starttime,
+	' . $oldest_epoch . ' AS oldest_starttime_epoch,
+	' . $latest_epoch . ' AS latest_starttime_epoch,
+	' . $last_full_epoch . ' AS last_full_starttime_epoch
+FROM Job
+LEFT JOIN Client ON Client.ClientId = Job.ClientId
+LEFT JOIN FileSet ON FileSet.FileSetId = Job.FileSetId
+' . $where['where'] . '
+GROUP BY Job.Type, Job.Name, Client.Name, FileSet.FileSet
+ORDER BY Job.Type, Job.Name, Client.Name, FileSet.FileSet';
+		try {
+			$rows = Database::findAllBySql($sql, $where['params']);
+		} catch (PDOException $e) {
+			throw APIDbModule::getCatalogQueryException($e);
+		}
+		foreach ($rows as $row) {
+			$row->job_count = (int) $row->job_count;
+			foreach (['oldest_starttime_epoch', 'latest_starttime_epoch', 'last_full_starttime_epoch'] as $column) {
+				if ($row->$column !== null) {
+					$row->$column = (int) $row->$column;
+				}
+			}
+		}
+		return $rows;
+	}
+
 	private function getAddCols()
 	{
 		$add_cols = '';

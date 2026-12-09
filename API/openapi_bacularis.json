@@ -2169,6 +2169,16 @@
 					{
 						"$ref": "#/components/parameters/Limit"
 					},
+				{
+					"name": "jobids",
+					"in": "query",
+					"required": false,
+					"description": "Comma-separated list of positive JobId values. Combined with all other job filters.",
+					"schema": {
+						"type": "string",
+						"example": "101,104,105,106"
+					}
+				},
 					{
 						"name": "name",
 						"in": "query",
@@ -2298,6 +2308,63 @@
 						"schema": {
 							"type": "string"
 						}
+					}
+				]
+			}
+		},
+		"/api/v3/jobs/summary": {
+			"get": {
+				"tags": ["jobs"],
+				"summary": "Catalog job history summary",
+				"description": "Aggregate accessible catalog jobs by Type, Job name, Client name and FileSet name. Type, jobstatus and Console ACL filters apply before aggregation. StartTime is used for oldest, latest and last Full times. A matching Full is a Backup job with level F.",
+				"responses": {
+					"200": {
+						"description": "Job history summaries",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"output": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"name": {"type": "string"},
+													"client": {"type": "string", "nullable": true},
+													"fileset": {"type": "string", "nullable": true},
+													"type": {"type": "string"},
+													"job_count": {"type": "integer"},
+													"oldest_starttime": {"type": "string", "nullable": true},
+													"latest_starttime": {"type": "string", "nullable": true},
+													"last_full_starttime": {"type": "string", "nullable": true},
+													"oldest_starttime_epoch": {"type": "integer", "nullable": true},
+													"latest_starttime_epoch": {"type": "integer", "nullable": true},
+													"last_full_starttime_epoch": {"type": "integer", "nullable": true}
+												}
+											}
+										},
+										"error": {"type": "integer", "description": "Error code"}
+									}
+								}
+							}
+						}
+					}
+				},
+				"parameters": [
+					{
+						"name": "type",
+						"in": "query",
+						"required": false,
+						"description": "One or more case-sensitive catalog job type codes, for example BC.",
+						"schema": {"type": "string"}
+					},
+					{
+						"name": "jobstatus",
+						"in": "query",
+						"required": false,
+						"description": "One or more case-sensitive catalog job status codes, for example Tfe.",
+						"schema": {"type": "string"}
 					}
 				]
 			}
