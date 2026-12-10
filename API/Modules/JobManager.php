@@ -218,10 +218,12 @@ ORDER BY CASE WHEN Job.StartTime IS NULL THEN 1 ELSE 0 END,
 			$oldest_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', MIN(Job.StartTime))";
 			$latest_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', MAX(Job.StartTime))";
 			$last_full_epoch = "TIMESTAMPDIFF(SECOND, '1970-01-01 00:00:00', $last_full)";
-		} else {
+		} elseif ($db_params['type'] === Database::SQLITE_TYPE) {
 			$oldest_epoch = "strftime('%s', MIN(Job.StartTime))";
 			$latest_epoch = "strftime('%s', MAX(Job.StartTime))";
 			$last_full_epoch = "strftime('%s', $last_full)";
+		} else {
+			throw new \InvalidArgumentException('Unsupported catalog database type.');
 		}
 
 		$sql = 'SELECT

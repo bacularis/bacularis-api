@@ -2169,16 +2169,16 @@
 					{
 						"$ref": "#/components/parameters/Limit"
 					},
-				{
-					"name": "jobids",
-					"in": "query",
-					"required": false,
-					"description": "Comma-separated list of positive JobId values. Combined with all other job filters.",
-					"schema": {
-						"type": "string",
-						"example": "101,104,105,106"
-					}
-				},
+					{
+						"name": "jobids",
+						"in": "query",
+						"required": false,
+						"description": "Comma-separated list of positive JobId values. Combined with all other job filters.",
+						"schema": {
+							"type": "string",
+							"example": "101,104,105,106"
+						}
+					},
 					{
 						"name": "name",
 						"in": "query",
