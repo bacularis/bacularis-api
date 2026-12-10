@@ -202,7 +202,12 @@ class Database extends APIModule
 							}
 						}
 					} else {
-						if ($value[$i]['operator'] == 'LIKE') {
+						if ($value[$i]['operator'] == 'LIKE_LITERAL') {
+							$cond[] = "$key LIKE :$kval ESCAPE '!'";
+							$literal = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $value[$i]['vals']);
+							$vals[":$kval"] = '%' . $literal . '%';
+							$value[$i]['operator'] = '';
+						} elseif ($value[$i]['operator'] == 'LIKE') {
 							$cond[] = "$key {$value[$i]['operator']} :$kval";
 							$vals[":$kval"] = $value[$i]['vals'];
 							$value[$i]['operator'] = '';

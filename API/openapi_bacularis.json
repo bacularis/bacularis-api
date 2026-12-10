@@ -2180,6 +2180,17 @@
 						}
 					},
 					{
+						"name": "comment_contains",
+						"in": "query",
+						"required": false,
+						"description": "Literal substring of Job.Comment, up to 127 bytes. Percent, underscore and exclamation mark are searched literally. Empty values and control characters are rejected.",
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"example": "JobId: 65709 "
+						}
+					},
+					{
 						"name": "name",
 						"in": "query",
 						"required": false,

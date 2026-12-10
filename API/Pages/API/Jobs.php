@@ -62,6 +62,16 @@ class Jobs extends BaculumAPIServer
 				return;
 			}
 		}
+		$comment_contains = null;
+		if ($this->Request->contains('comment_contains')) {
+			$comment_contains = $this->Request['comment_contains'];
+			if (!is_string($comment_contains) || $comment_contains === '' ||
+				strlen($comment_contains) > 127 || preg_match('/[\x00-\x1F\x7F]/', $comment_contains) === 1) {
+				$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = JobError::ERROR_INVALID_COMMAND;
+				return;
+			}
+		}
 
 		if (!empty($clientid) && !$misc->isValidId($clientid)) {
 			$this->output = JobError::MSG_ERROR_CLIENT_DOES_NOT_EXISTS;
@@ -81,6 +91,12 @@ class Jobs extends BaculumAPIServer
 			$params['Job.JobId'] = [[
 				'operator' => 'IN',
 				'vals' => $jobids
+			]];
+		}
+		if ($comment_contains !== null) {
+			$params['Job.Comment'] = [[
+				'operator' => 'LIKE_LITERAL',
+				'vals' => $comment_contains
 			]];
 		}
 

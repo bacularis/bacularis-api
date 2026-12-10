@@ -101,7 +101,7 @@ class JobRun extends BaculumAPIServer
 		}
 
 		// Comment
-		$comment = property_exists($params, 'comment') && $misc->isValidName($params->comment) ? $params->comment : null;
+		$comment = property_exists($params, 'comment') && $misc->isValidComment($params->comment) ? $params->comment : null;
 
 		if (is_null($job)) {
 			$this->output = JobError::MSG_ERROR_JOB_DOES_NOT_EXISTS;

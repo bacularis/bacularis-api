@@ -97,7 +97,7 @@ class RestoreStart extends BaculumAPIServer
 			}
 
 			// Comment
-			$comment = property_exists($params, 'comment') && $misc->isValidName($params->comment) ? $params->comment : '';
+			$comment = property_exists($params, 'comment') && $misc->isValidComment($params->comment) ? $params->comment : '';
 
 			if (is_null($jobid)) {
 				$this->output = JobError::MSG_ERROR_JOB_DOES_NOT_EXISTS;
