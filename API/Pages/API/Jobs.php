@@ -72,6 +72,12 @@ class Jobs extends BaculumAPIServer
 				return;
 			}
 		}
+		$view = $this->Request->contains('view') ? $this->Request['view'] : null;
+		if ($view !== null && $view !== 'basic') {
+			$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+			$this->error = JobError::ERROR_INVALID_COMMAND;
+			return;
+		}
 
 		if (!empty($clientid) && !$misc->isValidId($clientid)) {
 			$this->output = JobError::MSG_ERROR_CLIENT_DOES_NOT_EXISTS;
@@ -219,7 +225,7 @@ class Jobs extends BaculumAPIServer
 			}
 
 			// Sort type and order
-			if ($order_type) {
+			if ($order_type || ($view === 'basic' && $order_by !== null)) {
 				$jr = new ReflectionClass(\Bacularis\API\Modules\JobRecord::class);
 				$ob = strtolower($order_by);
 				if (!$jr->hasProperty($ob)) {
@@ -232,7 +238,9 @@ class Jobs extends BaculumAPIServer
 
 			if ($error === false) {
 				$job_mod = $this->getModule('job');
-				$jobs = $job_mod->getJobs($params, $limit, $order_by, $order_type);
+				$jobs = $view === 'basic' ?
+					$job_mod->getBasicJobs($params, $limit, $order_by, $order_type) :
+					$job_mod->getJobs($params, $limit, $order_by, $order_type);
 				$this->output = $jobs;
 				$this->error = JobError::ERROR_NO_ERRORS;
 			}

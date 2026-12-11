@@ -2170,6 +2170,16 @@
 						"$ref": "#/components/parameters/Limit"
 					},
 					{
+						"name": "view",
+						"in": "query",
+						"required": false,
+						"description": "Use basic for Job metadata without volume, adjacent JobId or calculated *_epoch fields. Omit for the standard response.",
+						"schema": {
+							"type": "string",
+							"enum": ["basic"]
+						}
+					},
+					{
 						"name": "jobids",
 						"in": "query",
 						"required": false,

@@ -138,6 +138,41 @@ LEFT JOIN FileSet ON FileSet.FilesetId=Job.FilesetId '
 	}
 
 	/**
+	 * Read basic catalog job metadata without volume and adjacent-job scans.
+	 *
+	 * @param array $criteria catalog job criteria, including accessible names
+	 * @param null|int $limit_val maximum returned rows
+	 * @param null|string $order_by sort column
+	 * @param null|string $order_type sort direction
+	 * @return array catalog job records
+	 */
+	public function getBasicJobs(
+		array $criteria = [],
+		?int $limit_val = null,
+		?string $order_by = null,
+		?string $order_type = null
+	): array
+	{
+		$order_by ??= 'JobId';
+		$order_type ??= 'desc';
+		$api_config = $this->getModule('api_config');
+		$db_params = $api_config->getConfig('db');
+		if ($db_params['type'] === Database::PGSQL_TYPE) {
+			$order_by = strtolower($order_by);
+		}
+		$order = sprintf(' ORDER BY %s %s', $order_by, strtoupper($order_type));
+		$limit = is_int($limit_val) && $limit_val > 0 ? ' LIMIT ' . $limit_val : '';
+		$where = Database::getWhere($criteria);
+		$sql = 'SELECT Job.*, Client.Name AS client, Pool.Name AS pool, FileSet.FileSet AS fileset
+FROM Job
+LEFT JOIN Client ON Client.ClientId = Job.ClientId
+LEFT JOIN Pool ON Pool.PoolId = Job.PoolId
+LEFT JOIN FileSet ON FileSet.FileSetId = Job.FileSetId '
+			. $where['where'] . $order . $limit;
+		return Database::findAllBySql($sql, $where['params']);
+	}
+
+	/**
 	 * Get the latest catalog execution for each job, client and FileSet name.
 	 * Criteria are applied before selecting the latest execution.
 	 *
