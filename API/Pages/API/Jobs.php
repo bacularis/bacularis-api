@@ -45,14 +45,22 @@ class Jobs extends BaculumAPIServer
 		$limit = $this->Request->contains('limit') && $misc->isValidInteger($this->Request['limit']) ? (int) ($this->Request['limit']) : 0;
 		$age = $this->Request->contains('age') && $misc->isValidInteger($this->Request['age']) ? (int) ($this->Request['age']) : 0;
 		$jobstatus = $this->Request->contains('jobstatus') ? $this->Request['jobstatus'] : '';
-		$level = $this->Request->contains('level') && $this->Request['level'] ? $this->Request['level'] : '';
-		$type = $this->Request->contains('type') && $this->Request['type'] ? $this->Request['type'] : '';
+		$level = $this->Request->contains('level') ? $this->Request['level'] : '';
+		$type = $this->Request->contains('type') ? $this->Request['type'] : '';
 		$jobname = $this->Request->contains('name') && $misc->isValidName($this->Request['name']) ? $this->Request['name'] : '';
 		$clientid = $this->Request->contains('clientid') ? $this->Request['clientid'] : '';
 		$starttime_from = $this->Request->contains('starttime_from') && $misc->isValidBDateAndTime($this->Request['starttime_from']) ? $this->Request['starttime_from'] : '';
 		$starttime_to = $this->Request->contains('starttime_to') && $misc->isValidBDateAndTime($this->Request['starttime_to']) ? $this->Request['starttime_to'] : '';
 		$order_by = $this->Request->contains('order_by') && $misc->isValidName($this->Request['order_by']) ? $this->Request['order_by'] : null;
-		$order_type = $this->Request->contains('order_type') && $misc->isValidOrderType($this->Request['order_type']) ? $this->Request['order_type'] : null;
+		$order_type = null;
+		if ($this->Request->contains('order_type')) {
+			$order_type = $this->Request['order_type'];
+			if (!is_string($order_type) || !$misc->isValidOrderType($order_type)) {
+				$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = JobError::ERROR_INVALID_COMMAND;
+				return;
+			}
+		}
 		$jobids = null;
 		if ($this->Request->contains('jobids')) {
 			$jobids = $misc->parsePositiveIntegerList($this->Request['jobids']);
@@ -77,6 +85,31 @@ class Jobs extends BaculumAPIServer
 			$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
 			$this->error = JobError::ERROR_INVALID_COMMAND;
 			return;
+		}
+		$job_states = $misc->getJobState();
+		$job_levels = $misc->getJobLevels();
+		$job_statuses = array_keys($job_states);
+		$job_level_codes = array_keys($job_levels);
+		$job_types = array_keys($misc->job_types);
+		$statuses = $jobstatus === '' ? [] : $misc->parseCharacterList($jobstatus, $job_statuses);
+		$levels = $level === '' ? [] : $misc->parseCharacterList($level, $job_level_codes);
+		$types = $type === '' ? [] : $misc->parseCharacterList($type, $job_types);
+		if (is_null($statuses) || is_null($levels) || is_null($types)) {
+			$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+			$this->error = JobError::ERROR_INVALID_COMMAND;
+			return;
+		}
+		if ($this->Request->contains('order_by') || $order_type) {
+			$jr = new ReflectionClass(\Bacularis\API\Modules\JobRecord::class);
+			$ob = strtolower($order_by ?? '');
+			$property = $jr->hasProperty($ob) ? $jr->getProperty($ob) : null;
+			$declaring_class = $property ? $property->getDeclaringClass() : null;
+			if (is_null($declaring_class) ||
+				$declaring_class->getName() !== \Bacularis\API\Modules\JobRecord::class) {
+				$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
+				$this->error = JobError::ERROR_INVALID_COMMAND;
+				return;
+			}
 		}
 
 		if (!empty($clientid) && !$misc->isValidId($clientid)) {
@@ -106,38 +139,23 @@ class Jobs extends BaculumAPIServer
 			]];
 		}
 
-		// Job status
-		$jobstatuses = array_keys($misc->getJobState());
-		$sts = str_split($jobstatus);
-		for ($i = 0; $i < count($sts); $i++) {
-			if (in_array($sts[$i], $jobstatuses)) {
-				if (!key_exists('Job.JobStatus', $params)) {
-					$params['Job.JobStatus'] = [['operator' => 'OR', 'vals' => []]];
-				}
-				$params['Job.JobStatus'][0]['vals'][] = $sts[$i];
-			}
+		if (count($statuses) > 0) {
+			$params['Job.JobStatus'] = [[
+				'operator' => 'OR',
+				'vals' => $statuses
+			]];
 		}
-
-		// Job level
-		$jls = str_split($level);
-		for ($i = 0; $i < count($jls); $i++) {
-			if ($misc->isValidJobLevel($jls[$i])) {
-				if (!key_exists('Job.Level', $params)) {
-					$params['Job.Level'] = [['operator' => 'OR', 'vals' => []]];
-				}
-				$params['Job.Level'][0]['vals'][] = $jls[$i];
-			}
+		if (count($levels) > 0) {
+			$params['Job.Level'] = [[
+				'operator' => 'OR',
+				'vals' => $levels
+			]];
 		}
-
-		// Job type
-		$jts = str_split($type);
-		for ($i = 0; $i < count($jts); $i++) {
-			if ($misc->isValidJobType($jts[$i])) {
-				if (!key_exists('Job.Type', $params)) {
-					$params['Job.Type'] = [['operator' => 'OR', 'vals' => []]];
-				}
-				$params['Job.Type'][0]['vals'][] = $jts[$i];
-			}
+		if (count($types) > 0) {
+			$params['Job.Type'] = [[
+				'operator' => 'OR',
+				'vals' => $types
+			]];
 		}
 
 		$bconsole = $this->getModule('bconsole');
@@ -221,18 +239,6 @@ class Jobs extends BaculumAPIServer
 						'operator' => '<=',
 						'vals' => $starttime_to
 					];
-				}
-			}
-
-			// Sort type and order
-			if ($order_type || ($view === 'basic' && $order_by !== null)) {
-				$jr = new ReflectionClass(\Bacularis\API\Modules\JobRecord::class);
-				$ob = strtolower($order_by);
-				if (!$jr->hasProperty($ob)) {
-					$error = true;
-					$this->output = JobError::MSG_ERROR_INVALID_COMMAND;
-					$this->error = JobError::ERROR_INVALID_COMMAND;
-					return;
 				}
 			}
 

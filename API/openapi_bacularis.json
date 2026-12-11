@@ -2170,6 +2170,25 @@
 						"$ref": "#/components/parameters/Limit"
 					},
 					{
+						"name": "order_by",
+						"in": "query",
+						"required": false,
+						"description": "JobRecord field (Job column or client, pool, fileset alias). Case-insensitive; computed fields and unsupported columns are rejected.",
+						"schema": {
+							"type": "string"
+						}
+					},
+					{
+						"name": "order_type",
+						"in": "query",
+						"required": false,
+						"description": "Ascending or descending direction for order_by (case-insensitive asc or desc). Requires order_by; empty and invalid values are rejected.",
+						"schema": {
+							"type": "string",
+							"minLength": 1
+						}
+					},
+					{
 						"name": "view",
 						"in": "query",
 						"required": false,
@@ -2214,7 +2233,7 @@
 						"name": "jobstatus",
 						"in": "query",
 						"required": false,
-						"description": "Job status letter. Single or multiple letters are allowed.",
+						"description": "Job status letter. Single or multiple letters are allowed. Invalid codes are rejected; an empty value applies no status filter.",
 						"schema": {
 							"type": "string"
 						}
@@ -2241,7 +2260,7 @@
 						"name": "type",
 						"in": "query",
 						"required": false,
-						"description": "Job type letter. Single or multiple letters are allowed.",
+						"description": "Job type letter. Single or multiple letters are allowed. Invalid codes are rejected; an empty value applies no type filter.",
 						"schema": {
 							"type": "string"
 						}
@@ -2250,7 +2269,7 @@
 						"name": "level",
 						"in": "query",
 						"required": false,
-						"description": "Job level letter. Single or multiple letters are allowed.",
+						"description": "Job level letter. Single or multiple letters are allowed. Invalid codes are rejected; an empty value applies no level filter.",
 						"schema": {
 							"type": "string"
 						}
