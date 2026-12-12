@@ -28,6 +28,7 @@
  */
 
 use Bacularis\API\Modules\BaculumAPIServer;
+use Bacularis\Common\Modules\Errors\BaculaConfigError;
 use Bacularis\Common\Modules\Errors\BasicUserError;
 
 /**
@@ -67,6 +68,18 @@ class BasicUser extends BaculumAPIServer
 		$username = '';
 		$password = '';
 		$props = [];
+		$has_console = property_exists($params, 'console');
+		$has_director = property_exists($params, 'director');
+		if ($has_console && !$has_director) {
+			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_DIRECTOR;
+			$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_DIRECTOR;
+			return;
+		}
+		if ($has_director && !$has_console) {
+			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_CONSOLE;
+			$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_CONSOLE;
+			return;
+		}
 
 		if (property_exists($params, 'username') && key_exists($params->username, $basic_cfg)) {
 			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_ALREADY_EXISTS;
@@ -139,7 +152,7 @@ class BasicUser extends BaculumAPIServer
 			$props['bconsole_cfg_path'] = '';
 		}
 
-		if (property_exists($params, 'console') && property_exists($params, 'director')) {
+		if ($has_console) {
 			if (!$misc->isValidName($params->console)) {
 				$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_CONSOLE;
 				$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_CONSOLE;
@@ -154,14 +167,14 @@ class BasicUser extends BaculumAPIServer
 
 			$dir_cfg = $bs->getConfig('bcons', 'Director', $params->director);
 			if ($dir_cfg['exitcode'] != 0) {
-				$this->output = $dir_cfg['output'];
+				$this->output = BasicUserError::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = BasicUserError::ERROR_INTERNAL_ERROR;
 				return;
 			}
 
 			$console_cfg = $bs->getConfig('dir', 'Console', $params->console);
 			if ($console_cfg['exitcode'] != 0) {
-				$this->output = $console_cfg['output'];
+				$this->output = BasicUserError::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = BasicUserError::ERROR_INTERNAL_ERROR;
 				return;
 			}
@@ -183,7 +196,17 @@ class BasicUser extends BaculumAPIServer
 			$json_tools = $this->getModule('api_config')->getConfig('jsontools');
 			$dir = $json_tools['bconfig_dir'];
 			$file = sprintf('%s/bconsole-%s.cfg', $dir, $console_cfg['output']['Name']);
-			$this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			$config_result = $this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			if ($config_result['is_valid'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
+				$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
+				return;
+			}
+			if ($config_result['save_result'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_WRITE_TO_CONFIG_ERROR;
+				$this->error = BaculaConfigError::ERROR_WRITE_TO_CONFIG_ERROR;
+				return;
+			}
 			$props['bconsole_cfg_path'] = $file;
 		}
 
@@ -208,6 +231,18 @@ class BasicUser extends BaculumAPIServer
 		$username = '';
 		$password = '';
 		$props = [];
+		$has_console = property_exists($params, 'console');
+		$has_director = property_exists($params, 'director');
+		if ($has_console && !$has_director) {
+			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_DIRECTOR;
+			$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_DIRECTOR;
+			return;
+		}
+		if ($has_director && !$has_console) {
+			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_CONSOLE;
+			$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_CONSOLE;
+			return;
+		}
 
 		if (property_exists($params, 'username') && !key_exists($params->username, $basic_cfg)) {
 			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_DOES_NOT_EXIST;
@@ -271,18 +306,29 @@ class BasicUser extends BaculumAPIServer
 		}
 
 		if (property_exists($params, 'bconsole_cfg_path')) {
-			if ($misc->isValidPath($params->bconsole_cfg_path)) {
+			if (is_string($params->bconsole_cfg_path) && $misc->isValidPath($params->bconsole_cfg_path)) {
 				$props['bconsole_cfg_path'] = $params->bconsole_cfg_path;
 			} else {
 				$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_BCONSOLE_CFG_PATH;
 				$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_BCONSOLE_CFG_PATH;
 				return;
 			}
-		} else {
-			$props['bconsole_cfg_path'] = '';
 		}
 
-		if (property_exists($params, 'console') && property_exists($params, 'director')) {
+		$config = $basic_config->getConfigStrict();
+		if ($config === null) {
+			$this->output = BasicUserError::MSG_ERROR_INTERNAL_ERROR;
+			$this->error = BasicUserError::ERROR_INTERNAL_ERROR;
+			return;
+		}
+		if ((!key_exists($username, $config) || count($config[$username]) === 0) &&
+			!key_exists('bconsole_cfg_path', $props) && !$has_console) {
+			$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_BCONSOLE_CFG_PATH;
+			$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_BCONSOLE_CFG_PATH;
+			return;
+		}
+
+		if ($has_console) {
 			if (!$misc->isValidName($params->console)) {
 				$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_CONSOLE;
 				$this->error = BasicUserError::ERROR_BASIC_USER_INVALID_CONSOLE;
@@ -297,14 +343,14 @@ class BasicUser extends BaculumAPIServer
 
 			$dir_cfg = $bs->getConfig('bcons', 'Director', $params->director);
 			if ($dir_cfg['exitcode'] != 0) {
-				$this->output = $dir_cfg['output'];
+				$this->output = BasicUserError::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = BasicUserError::ERROR_INTERNAL_ERROR;
 				return;
 			}
 
 			$console_cfg = $bs->getConfig('dir', 'Console', $params->console);
 			if ($console_cfg['exitcode'] != 0) {
-				$this->output = $console_cfg['output'];
+				$this->output = BasicUserError::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = BasicUserError::ERROR_INTERNAL_ERROR;
 				return;
 			}
@@ -326,12 +372,22 @@ class BasicUser extends BaculumAPIServer
 			$json_tools = $this->getModule('api_config')->getConfig('jsontools');
 			$dir = $json_tools['bconfig_dir'];
 			$file = sprintf('%s/bconsole-%s.cfg', $dir, $console_cfg['output']['Name']);
-			$this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			$config_result = $this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			if ($config_result['is_valid'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
+				$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
+				return;
+			}
+			if ($config_result['save_result'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_WRITE_TO_CONFIG_ERROR;
+				$this->error = BaculaConfigError::ERROR_WRITE_TO_CONFIG_ERROR;
+				return;
+			}
 			$props['bconsole_cfg_path'] = $file;
 		}
 
 		// save config
-		$result = $basic_config->editUser($username, $password, $props);
+		$result = $basic_config->editUser($username, $password, $props, $config);
 
 		if ($result) {
 			$this->output = $props;

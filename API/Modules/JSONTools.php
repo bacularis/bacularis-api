@@ -63,7 +63,7 @@ class JSONTools extends APIModule
 		if (!is_array($out)) {
 			Logging::log(
 				Logging::CATEGORY_EXTERNAL,
-				'PARSED OUTPUT: ' . $output_txt
+				'Unable to parse Bacula JSON tool output.'
 			);
 			$out = null;
 		}
@@ -137,9 +137,10 @@ class JSONTools extends APIModule
 		$sudo = $this->sudo->getSudoCmd();
 		$cmd = sprintf($cmd_pattern, $sudo, $bin, $cfg, $options);
 		exec($cmd, $output, $exitcode);
+		// Bacula config output can contain passwords.
 		Logging::log(
 			Logging::CATEGORY_EXECUTE,
-			Logging::prepareCommand($cmd, $output)
+			Logging::prepareCommand($cmd, '[redacted]')
 		);
 		if (!empty($config)) {
 			unlink($cfg);

@@ -120,8 +120,12 @@ class BaculaConfig extends ConfigFileModule
 		$ret['result'] = $result;
 
 		if ($ret['is_valid'] === false) {
-			$error = is_array($result['output']) ? implode('', $result['output']) : $result['output'];
-			$emsg = "ERROR [$component_type] $error";
+			if ($component_type === BaculaSetting::COMPONENT_BCONS_TYPE) {
+				$emsg = "ERROR [$component_type] Config validation error.";
+			} else {
+				$error = is_array($result['output']) ? implode('', $result['output']) : $result['output'];
+				$emsg = "ERROR [$component_type] $error";
+			}
 			Logging::log(
 				Logging::CATEGORY_APPLICATION,
 				$emsg

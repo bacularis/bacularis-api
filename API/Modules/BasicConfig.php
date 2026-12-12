@@ -95,6 +95,26 @@ class BasicConfig extends ConfigFileModule
 	}
 
 	/**
+	 * Read Basic user config for an update without losing read errors.
+	 *
+	 * @return array|null config or null on read or parse error
+	 */
+	public function getConfigStrict(): ?array
+	{
+		$path = $this->getConfigRealPath(self::CONFIG_FILE_PATH);
+		$config = $this->getModule('config_ini')->readStrict($path);
+		if ($config === null) {
+			return null;
+		}
+		foreach ($config as $section) {
+			if (!is_array($section) || !$this->validateConfig($section)) {
+				return null;
+			}
+		}
+		return $config;
+	}
+
+	/**
 	 * Set (save) Basic user config.
 	 *
 	 * @access public
@@ -229,12 +249,22 @@ class BasicConfig extends ConfigFileModule
 	 * @param string $password password
 	 * @param array $params user properties
 	 * @param array $props
+	 * @param array|null $config previously read config
 	 * @return bool true on success, otherwise false
 	 */
-	public function editUser($username, $password, array $props = [])
+	public function editUser($username, $password, array $props = [], ?array $config = null)
 	{
 		$success = false;
-		$config = $this->getConfig();
+		if ($config === null) {
+			$config = $this->getConfigStrict();
+		}
+		if ($config === null) {
+			return false;
+		}
+		if ((!key_exists($username, $config) || count($config[$username]) === 0) &&
+			!key_exists('bconsole_cfg_path', $props)) {
+			return false;
+		}
 		if (key_exists($username, $config)) {
 			// User exists, so edit him
 			$config[$username] = array_merge($config[$username], $props);

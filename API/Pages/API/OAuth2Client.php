@@ -29,6 +29,7 @@
 
 use Bacularis\API\Modules\BaculumAPIServer;
 use Bacularis\API\Modules\OAuth2\BaculumOAuth2;
+use Bacularis\Common\Modules\Errors\BaculaConfigError;
 use Bacularis\Common\Modules\Errors\OAuth2Error;
 
 /**
@@ -64,6 +65,18 @@ class OAuth2Client extends BaculumAPIServer
 		$oauth2_config = $this->getModule('oauth2_config');
 		$misc = $this->getModule('misc');
 		$oauth2_cfg = $oauth2_config->getConfig();
+		$has_console = property_exists($params, 'console');
+		$has_director = property_exists($params, 'director');
+		if ($has_console && !$has_director) {
+			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_DIRECTOR;
+			$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_DIRECTOR;
+			return;
+		}
+		if ($has_director && !$has_console) {
+			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
+			$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
+			return;
+		}
 
 		if (property_exists($params, 'client_id') && key_exists($params->client_id, $oauth2_cfg)) {
 			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_ALREADY_EXISTS;
@@ -168,7 +181,7 @@ class OAuth2Client extends BaculumAPIServer
 			$oauth2_cfg[$params->client_id]['name'] = '';
 		}
 
-		if (property_exists($params, 'console') && property_exists($params, 'director')) {
+		if ($has_console) {
 			if (!$misc->isValidName($params->console)) {
 				$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
 				$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
@@ -183,14 +196,14 @@ class OAuth2Client extends BaculumAPIServer
 
 			$dir_cfg = $bs->getConfig('bcons', 'Director', $params->director);
 			if ($dir_cfg['exitcode'] != 0) {
-				$this->output = $dir_cfg['output'];
+				$this->output = OAuth2Error::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = OAuth2Error::ERROR_INTERNAL_ERROR;
 				return;
 			}
 
 			$console_cfg = $bs->getConfig('dir', 'Console', $params->console);
 			if ($console_cfg['exitcode'] != 0) {
-				$this->output = $console_cfg['output'];
+				$this->output = OAuth2Error::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = OAuth2Error::ERROR_INTERNAL_ERROR;
 				return;
 			}
@@ -212,7 +225,17 @@ class OAuth2Client extends BaculumAPIServer
 			$json_tools = $this->getModule('api_config')->getConfig('jsontools');
 			$dir = $json_tools['bconfig_dir'];
 			$file = sprintf('%s/bconsole-%s.cfg', $dir, $console_cfg['output']['Name']);
-			$this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			$config_result = $this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			if ($config_result['is_valid'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
+				$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
+				return;
+			}
+			if ($config_result['save_result'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_WRITE_TO_CONFIG_ERROR;
+				$this->error = BaculaConfigError::ERROR_WRITE_TO_CONFIG_ERROR;
+				return;
+			}
 			$oauth2_cfg[$params->client_id]['bconsole_cfg_path'] = $file;
 		}
 
@@ -242,6 +265,18 @@ class OAuth2Client extends BaculumAPIServer
 		$oauth2_config = $this->getModule('oauth2_config');
 		$misc = $this->getModule('misc');
 		$oauth2_cfg = $oauth2_config->getConfig();
+		$has_console = property_exists($params, 'console');
+		$has_director = property_exists($params, 'director');
+		if ($has_console && !$has_director) {
+			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_DIRECTOR;
+			$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_DIRECTOR;
+			return;
+		}
+		if ($has_director && !$has_console) {
+			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
+			$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
+			return;
+		}
 
 		if (!key_exists($client_id, $oauth2_cfg)) {
 			$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_DOES_NOT_EXIST;
@@ -338,7 +373,7 @@ class OAuth2Client extends BaculumAPIServer
 		} else {
 			$oauth2_cfg[$client_id]['name'] = '';
 		}
-		if (property_exists($params, 'console') && property_exists($params, 'director')) {
+		if ($has_console) {
 			if (!$misc->isValidName($params->console)) {
 				$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
 				$this->error = OAuth2Error::ERROR_OAUTH2_CLIENT_INVALID_CONSOLE;
@@ -353,14 +388,14 @@ class OAuth2Client extends BaculumAPIServer
 
 			$dir_cfg = $bs->getConfig('bcons', 'Director', $params->director);
 			if ($dir_cfg['exitcode'] != 0) {
-				$this->output = $dir_cfg['output'];
+				$this->output = OAuth2Error::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = OAuth2Error::ERROR_INTERNAL_ERROR;
 				return;
 			}
 
 			$console_cfg = $bs->getConfig('dir', 'Console', $params->console);
 			if ($console_cfg['exitcode'] != 0) {
-				$this->output = $console_cfg['output'];
+				$this->output = OAuth2Error::MSG_ERROR_INTERNAL_ERROR;
 				$this->error = OAuth2Error::ERROR_INTERNAL_ERROR;
 				return;
 			}
@@ -382,7 +417,17 @@ class OAuth2Client extends BaculumAPIServer
 			$json_tools = $this->getModule('api_config')->getConfig('jsontools');
 			$dir = $json_tools['bconfig_dir'];
 			$file = sprintf('%s/bconsole-%s.cfg', $dir, $console_cfg['output']['Name']);
-			$this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			$config_result = $this->getModule('bacula_config')->setConfig('bcons', $cfg, $file);
+			if ($config_result['is_valid'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_CONFIG_VALIDATION_ERROR;
+				$this->error = BaculaConfigError::ERROR_CONFIG_VALIDATION_ERROR;
+				return;
+			}
+			if ($config_result['save_result'] !== true) {
+				$this->output = BaculaConfigError::MSG_ERROR_WRITE_TO_CONFIG_ERROR;
+				$this->error = BaculaConfigError::ERROR_WRITE_TO_CONFIG_ERROR;
+				return;
+			}
 			$oauth2_cfg[$params->client_id]['bconsole_cfg_path'] = $file;
 		}
 
