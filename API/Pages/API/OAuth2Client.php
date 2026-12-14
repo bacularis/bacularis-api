@@ -158,7 +158,7 @@ class OAuth2Client extends BaculumAPIServer
 		}
 
 		if (property_exists($params, 'bconsole_cfg_path')) {
-			if ($misc->isValidPath($params->bconsole_cfg_path)) {
+			if (is_string($params->bconsole_cfg_path) && $misc->isValidPath($params->bconsole_cfg_path)) {
 				$oauth2_cfg[$params->client_id]['bconsole_cfg_path'] = $params->bconsole_cfg_path;
 			} else {
 				$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_BCONSOLE_CFG_PATH;
@@ -354,7 +354,7 @@ class OAuth2Client extends BaculumAPIServer
 		}
 
 		if (property_exists($params, 'bconsole_cfg_path')) {
-			if ($misc->isValidPath($params->bconsole_cfg_path)) {
+			if (is_string($params->bconsole_cfg_path) && $misc->isValidPath($params->bconsole_cfg_path)) {
 				$oauth2_cfg[$client_id]['bconsole_cfg_path'] = $params->bconsole_cfg_path;
 			} else {
 				$this->output = OAuth2Error::MSG_ERROR_OAUTH2_CLIENT_INVALID_BCONSOLE_CFG_PATH;

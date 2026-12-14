@@ -141,7 +141,7 @@ class BasicUser extends BaculumAPIServer
 		}
 
 		if (property_exists($params, 'bconsole_cfg_path')) {
-			if ($misc->isValidPath($params->bconsole_cfg_path)) {
+			if (is_string($params->bconsole_cfg_path) && $misc->isValidPath($params->bconsole_cfg_path)) {
 				$props['bconsole_cfg_path'] = $params->bconsole_cfg_path;
 			} else {
 				$this->output = BasicUserError::MSG_ERROR_BASIC_USER_INVALID_BCONSOLE_CFG_PATH;
