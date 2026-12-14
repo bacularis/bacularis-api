@@ -151,8 +151,7 @@ LEFT JOIN FileSet ON FileSet.FilesetId=Job.FilesetId '
 		?int $limit_val = null,
 		?string $order_by = null,
 		?string $order_type = null
-	): array
-	{
+	): array {
 		$order_by ??= 'JobId';
 		$order_type ??= 'desc';
 		$api_config = $this->getModule('api_config');

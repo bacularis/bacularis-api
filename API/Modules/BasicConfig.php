@@ -97,7 +97,7 @@ class BasicConfig extends ConfigFileModule
 	/**
 	 * Read Basic user config for an update without losing read errors.
 	 *
-	 * @return array|null config or null on read or parse error
+	 * @return null|array config or null on read or parse error
 	 */
 	public function getConfigStrict(): ?array
 	{
@@ -249,7 +249,7 @@ class BasicConfig extends ConfigFileModule
 	 * @param string $password password
 	 * @param array $params user properties
 	 * @param array $props
-	 * @param array|null $config previously read config
+	 * @param null|array $config previously read config
 	 * @return bool true on success, otherwise false
 	 */
 	public function editUser($username, $password, array $props = [], ?array $config = null)

@@ -206,7 +206,7 @@ class Config extends BaculumAPIServer
 				return;
 			}
 			$auth = array_change_key_case($this->auth[$perm_key]);
-			if (empty($rtype)  || is_null($resource_name)) {
+			if (empty($rtype) || is_null($resource_name)) {
 				$this->output = BaculaConfigError::MSG_ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 				$this->error = BaculaConfigError::ERROR_USER_NOT_ALLOWED_TO_WRITE_RESOURCE_CONFIG;
 				return;
