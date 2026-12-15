@@ -946,11 +946,23 @@ class APIInstallWizard extends BaculumAPIPage
 				$is_validate = $this->getModule('db')->testDbConnection($db_params);
 			} catch (BAPIException $e) {
 				$diagnostic_message = $e->getErrorMessage();
+
+				if (isset($db_params['password']) && $db_params['password'] !== '') {
+					$diagnostic_message = str_replace(
+						$db_params['password'],
+						'********',
+						$diagnostic_message
+					);
+				}
+
 				Logging::log(Logging::CATEGORY_APPLICATION, $diagnostic_message);
-				$emsg = DatabaseError::MSG_ERROR_DB_CONNECTION_PROBLEM;
+				$emsg = $diagnostic_message;
 			}
 		}
-		if (!empty($emsg)) {
+		if ($is_validate !== true) {
+			if (empty($emsg)) {
+				$emsg = DatabaseError::MSG_ERROR_DB_CONNECTION_PROBLEM;
+			}
 			$visible_error = Miscellaneous::html_value($emsg);
 			$this->DbTestResultErr->Text = $visible_error;
 		}
