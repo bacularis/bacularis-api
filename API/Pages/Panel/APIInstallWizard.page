@@ -419,37 +419,37 @@ var oInstallBacula = {
 	steps: [
 		{
 			id: 'add_sudo',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['add_sudo']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['add_sudo'])%>,
 			cb: <%=$this->InstallBaculaAddSUDOSettings->ActiveControl->Javascript%>
 		},
 		{
 			id: 'configure_bacularis',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['configure_bacularis']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['configure_bacularis'])%>,
 			cb: <%=$this->InstallBaculaConfigureBacularis->ActiveControl->Javascript%>
 		},
 		{
 			id: 'install_catalog',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_catalog']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_catalog'])%>,
 			cb: <%=$this->InstallBaculaInstallCatalog->ActiveControl->Javascript%>
 		},
 		{
 			id: 'install_director',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_director']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_director'])%>,
 			cb: <%=$this->InstallBaculaInstallDirector->ActiveControl->Javascript%>
 		},
 		{
 			id: 'install_storage',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_storage']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_storage'])%>,
 			cb: <%=$this->InstallBaculaInstallStorage->ActiveControl->Javascript%>
 		},
 		{
 			id: 'install_client',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_client']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_client'])%>,
 			cb: <%=$this->InstallBaculaInstallClient->ActiveControl->Javascript%>
 		},
 		{
 			id: 'install_console',
-			desc: '<%= Prado::localize(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_console']) %>',
+			desc: <%=BTranslate::js(APIInstallWizard::INSTALL_BACULA_STEPS_TXT['install_console'])%>,
 			cb: <%=$this->InstallBaculaInstallConsole->ActiveControl->Javascript%>
 		}
 	],
@@ -537,7 +537,7 @@ var oInstallBacula = {
 		raw.textContent = '';
 		const link = document.getElementById(this.ids.check_connection_result_link);
 		link.style.display = 'none';
-		link.textContent = '<%[ Show result ]%>';
+		link.textContent = <%=BTranslate::js('Show result')%>;
 	},
 	set_host_connection_result: function(state, result) {
 		const ok = document.getElementById(this.ids.check_connection_result_ok);
@@ -565,10 +565,10 @@ var oInstallBacula = {
 		const link = document.getElementById(this.ids.check_connection_result_link);
 		if (output.is(':hidden')) {
 			output.slideDown('fast');
-			link.textContent = '<%[ Hide result ]%>';
+			link.textContent = <%=BTranslate::js('Hide result')%>;
 		} else {
 			output.slideUp('fast');
-			link.textContent = '<%[ Show result ]%>';
+			link.textContent = <%=BTranslate::js('Show result')%>;
 		}
 	},
 	show_host_connection_loader: function(show) {
@@ -607,17 +607,17 @@ var oInstallBacula = {
 		let htext = '', css = [];
 		switch (type) {
 			case this.message_types.info: {
-				htext = '<%[ Information ]%>';
+				htext = <%=BTranslate::js('Information')%>;
 				css = ['w3-blue'];
 				break;
 			}
 			case this.message_types.warning: {
-				htext = '<%[ Warning ]%>';
+				htext = <%=BTranslate::js('Warning')%>;
 				css = ['w3-deep-orange'];
 				break;
 			}
 			case this.message_types.error: {
-				htext = '<%[ Error ]%>';
+				htext = <%=BTranslate::js('Error')%>;
 				css = ['w3-red'];
 				break;
 			}

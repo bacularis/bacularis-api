@@ -106,7 +106,7 @@ var oOAuth2ClientList = {
 						chpwd_btn.type = 'button';
 						var i = document.createElement('I');
 						i.className = 'fas fa-edit';
-						var label = document.createTextNode(' <%[ Edit ]%>');
+						var label = document.createTextNode(' ' + <%=BTranslate::js('Edit')%>);
 						chpwd_btn.appendChild(i);
 						chpwd_btn.appendChild(document.createTextNode(' '));
 						chpwd_btn.appendChild(label);
@@ -120,7 +120,7 @@ var oOAuth2ClientList = {
 						del_btn.type = 'button';
 						var i = document.createElement('I');
 						i.className = 'fas fa-trash-alt';
-						var label = document.createTextNode(' <%[ Delete ]%>');
+						var label = document.createTextNode(' ' + <%=BTranslate::js('Delete')%>);
 						del_btn.appendChild(i);
 						del_btn.appendChild(document.createTextNode(' '));
 						del_btn.appendChild(label);
@@ -263,7 +263,7 @@ var oAPIOAuth2Clients = {
 		this.show_edit_client_window(true);
 	},
 	delete_client: function(username) {
-		if (!confirm('<%[ Are you sure? ]%>')) {
+		if (!confirm(<%=BTranslate::js('Are you sure?')%>)) {
 			return false;
 		}
 		var cb = <%=$this->DeleteClient->ActiveControl->Javascript%>;
